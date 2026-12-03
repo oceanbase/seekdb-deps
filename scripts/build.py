@@ -51,26 +51,29 @@ class RecipeContext:
             command_env.update(env)
         _run([str(value) for value in argv], cwd=cwd or self.build_dir, env=command_env)
 
-    def cmake(self, *, options=None, targets=(), install=False):
+    def cmake(self, *, options=None, targets=(), install=False, source_dir=None, build_dir=None):
+        source_dir = source_dir or self.source_dir
+        build_dir = build_dir or self.build_dir
+        build_dir.mkdir(parents=True, exist_ok=True)
         args = [
-            "cmake", "-S", str(self.source_dir), "-B", str(self.build_dir),
+            "cmake", "-S", str(source_dir), "-B", str(build_dir),
             "-G", "Ninja",
         ] + self.cmake_args
         for key, value in sorted((options or {}).items()):
             if isinstance(value, bool):
                 value = "ON" if value else "OFF"
             args.append("-D{}={}".format(key, value))
-        self.run(args, cwd=self.build_dir)
-        command = ["cmake", "--build", str(self.build_dir), "--parallel", str(self.jobs), "--config", "Release"]
+        self.run(args, cwd=build_dir)
+        command = ["cmake", "--build", str(build_dir), "--parallel", str(self.jobs), "--config", "Release"]
         if targets:
             command.extend(["--target"] + list(targets))
-        self.run(command, cwd=self.build_dir)
+        self.run(command, cwd=build_dir)
         if install:
-            install_prefix = Path(os.path.relpath(self.stage_dir, self.build_dir)).as_posix()
+            install_prefix = Path(os.path.relpath(self.stage_dir, build_dir)).as_posix()
             self.run([
-                "cmake", "--install", str(self.build_dir), "--config", "Release",
+                "cmake", "--install", str(build_dir), "--config", "Release",
                 "--prefix", install_prefix,
-            ], cwd=self.build_dir)
+            ], cwd=build_dir)
 
     def install(self, source, relative_destination):
         source = Path(source).resolve()

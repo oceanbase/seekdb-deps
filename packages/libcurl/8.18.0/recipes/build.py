@@ -118,7 +118,7 @@ def _build_sdk_target(ctx, openssl):
     _install(ctx, ctx.build_dir / "lib/libcurl.a")
 
 
-def _verify_windows(ctx, zlib):
+def _verify_windows(ctx, zlib, runtime):
     check = ctx.build_dir / "link-check"
     check.mkdir()
     source = check / "main.c"
@@ -146,7 +146,7 @@ int main(int argc, char **argv) {
         encoding="ascii",
     )
     client = check / "link-check.exe"
-    ctx.run([ctx.observed_build_environment["c_compiler"], "/nologo", "/MD", "/DCURL_STATICLIB",
+    ctx.run([ctx.observed_build_environment["c_compiler"], "/nologo", "/" + runtime, "/DCURL_STATICLIB",
              "/I" + str(ctx.stage_dir / "include"), source, "/Fe" + str(client),
              ctx.stage_dir / "lib/libcurl.lib", zlib, *WINDOWS_SYSTEM_LIBS], cwd=check)
 
@@ -157,6 +157,10 @@ int main(int argc, char **argv) {
                                       env=ctx.environment, text=True)
     if re.search(r"^\s*(?:libcurl|zlib)\S*\.dll\s*$", imports, re.I | re.M):
         raise ValueError("The test executable must link both libcurl and zlib statically")
+    if runtime == "MT" and re.search(
+        r"^\s*(?:vcruntime|msvcp|ucrtbase|api-ms-win-crt-)\S*\.dll\s*$", imports, re.I | re.M,
+    ):
+        raise ValueError("The /MT test executable imports a dynamic MSVC runtime")
     payload = b"seekdb-deps curl gzip check"
     compressed = gzip.compress(payload)
 
@@ -184,20 +188,31 @@ int main(int argc, char **argv) {
 
 
 def _build_windows(ctx):
-    zlib = ctx.source_dir / "zlib"
+    runtime = ctx.target.document["abi"]["runtime"]
+    if runtime == "MT":
+        zlib_source = ctx.source_dir / "zlib-source"
+        zlib_include = ctx.build_dir / "zlib"
+        ctx.cmake(source_dir=zlib_source, build_dir=zlib_include, targets=("zlibstatic",))
+        shutil.copyfile(zlib_source / "zlib.h", zlib_include / "zlib.h")
+        zlib_library = zlib_include / "libzs.lib"
+    else:
+        zlib = ctx.source_dir / "zlib"
+        zlib_include = zlib / "include"
+        zlib_library = zlib / "lib/libzs.lib"
+
     options = {
         **STATIC_CMAKE_OPTIONS,
         "BUILD_CURL_EXE": False,
-        "CURL_STATIC_CRT": False,
+        "CURL_STATIC_CRT": runtime == "MT",
         "CURL_USE_SCHANNEL": True,
         "CURL_USE_OPENSSL": False,
         "CURL_ZLIB": True,
-        "ZLIB_INCLUDE_DIR": str(zlib / "include"),
-        "ZLIB_LIBRARY": str(zlib / "lib/libzs.lib"),
+        "ZLIB_INCLUDE_DIR": str(zlib_include),
+        "ZLIB_LIBRARY": str(zlib_library),
     }
     ctx.cmake(options=options, targets=("libcurl_static",))
     _install(ctx, ctx.build_dir / "lib/libcurl.lib")
-    _verify_windows(ctx, zlib / "lib/libzs.lib")
+    _verify_windows(ctx, zlib_library, runtime)
     ctx.observed_build_environment.update({
         "curl_tls_backend": "Schannel",
         "curl_linkage": "static",
