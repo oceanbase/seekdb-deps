@@ -1,0 +1,21 @@
+packages/vsag/0.16.20/package.json
+  s_fa53ea079f3123::t_c204087e30d8a2 63-64
+packages/vsag/0.16.20/patches/sindi-paged-postings.patch
+  s_fa53ea079f3123::t_fab9e9f6be9623 1-335
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51e4aae9f80287a68438c9ecf336f89dc236e691",
+  "prompts": {},
+  "sessions": {
+    "s_fa53ea079f3123": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20771-0c72-7270-8c9b-f05d3eb07e79",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "文田 <wentian@U-QLPQTXHR-0107.local>"
+    }
+  }
+}
