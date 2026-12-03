@@ -12,3 +12,6 @@ def build(ctx):
     ctx.install(library, "lib/" + library.name)
     ctx.install(ctx.source_dir / "zlib.h", "include/zlib.h")
     ctx.install(ctx.build_dir / "zconf.h", "include/zconf.h")
+
+    if ctx.target.family == "windows":
+        ctx.verify_windows_link([library.name], whole_archives=[library.name])

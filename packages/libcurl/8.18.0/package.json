@@ -9,7 +9,8 @@
     "android-arm64-v8a-api26",
     "ios-arm64-device-min18",
     "ios-arm64-simulator-min18",
-    "windows-x86_64-md"
+    "windows-x86_64-md",
+    "windows-x86_64-mt"
   ],
   "source": {
     "path": "source",
@@ -60,6 +61,12 @@
         "path": "zlib",
         "url": "https://github.com/oceanbase/seekdb-deps/releases/download/zlib-1.4/zlib-1.4-bin-windows-x86_64-md-20261105-011c485ba4bf.tar.gz",
         "archive_sha256": "dcb67fdba7ab3c827329bf90f11cdcca57ae5d30fa8482a3804c4b2c1fecd681",
+        "strip_prefix": "zlib-1.4"
+      },
+      {
+        "path": "zlib-source",
+        "url": "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz",
+        "archive_sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584",
         "strip_prefix": "zlib-1.4"
       }
     ]
