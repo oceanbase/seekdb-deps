@@ -104,8 +104,11 @@ class RecipeContext:
         for library in libraries:
             path = str(self.stage_dir / "lib" / library)
             arguments.append("/WHOLEARCHIVE:" + path if library in whole_archives else path)
+        compiler = shutil.which(self.environment["CXX"], path=self.environment["PATH"])
+        if not compiler:
+            raise ValueError("C++ compiler was not found in the Visual Studio environment")
         self.run([
-            self.environment["CXX"], "/nologo", "/O2", "/EHsc", "/std:c++17",
+            compiler, "/nologo", "/O2", "/EHsc", "/std:c++17",
             "/" + self.target.document["abi"]["runtime"], source,
             "/Fe" + str(executable), "/link", "/INCREMENTAL:NO", "/OPT:NOREF",
             *arguments, *external_libraries, "advapi32.lib", "user32.lib", "ws2_32.lib",
